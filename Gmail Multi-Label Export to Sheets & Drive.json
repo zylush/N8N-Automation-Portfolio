@@ -1,0 +1,2192 @@
+{
+  "name": "Gmail Multi-Label Export to Sheets & Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread label:AUTO-EXPORT-CLIENTS",
+          "readStatus": "unread"
+        },
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "id": "e0633a66-98c1-4850-9e9f-4e42898d90fe",
+      "name": "Poll AUTO-EXPORT-CLIENTS",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1008,
+        -560
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "J33WB7c8w6dfUUg5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "client-route",
+              "name": "source_label",
+              "value": "AUTO-EXPORT-CLIENTS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": false
+        }
+      },
+      "id": "99ca41f0-134a-4e47-a3b3-091e74805639",
+      "name": "Set Client Route",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const rawFrom = $json.from ?? $json.headers?.from ?? '';\\nlet senderName = '';\\nlet senderEmail = '';\\nif (typeof rawFrom === 'object' && rawFrom !== null) {\\n  senderName = rawFrom.name ?? rawFrom.displayName ?? '';\\n  senderEmail = rawFrom.email ?? rawFrom.address ?? '';\\n} else {\\n  const fromText = String(rawFrom);\\n  const emailMatch = fromText.match(/<([^>]+)>/) || fromText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}/i);\\n  senderEmail = emailMatch ? (emailMatch[1] ?? emailMatch[0]) : '';\\n  senderName = fromText.replace(/<[^>]+>/, '').replace(/\\\\\\\"/g, '').trim();\\n}\\nconst fallbackName = senderEmail ? senderEmail.split('@')[0] : 'Unknown Sender';\\nsenderName = senderName || fallbackName;\\nconst sanitizeSegment = (value) => String(value || 'Unknown Sender').replace(/[<>:\\\\\"/\\\\\\\\|?*'\\\\x00-\\\\x1F]/g, '_').replace(/\\\\s+/g, ' ').trim().replace(/[. ]+$/g, '') || 'Unknown Sender';\\nconst rawReceived = $json.date ?? $json.internalDate ?? $json.headers?.date ?? $now.toISO();\\nconst numericReceived = Number(rawReceived);\\nconst receivedDateObject = Number.isFinite(numericReceived) && numericReceived > 0 ? new Date(numericReceived) : new Date(rawReceived);\\nconst receivedAt = Number.isNaN(receivedDateObject.getTime()) ? $now.toISO() : receivedDateObject.toJSON();\\nconst attachments = Object.values($binary ?? {});\\nreturn {\\n  json: {\\n    gmail_message_id: $json.id ?? $json.messageId ?? '',\\n    thread_id: $json.threadId ?? '',\\n    sender_name: senderName,\\n    sender_email: senderEmail,\\n    sender_folder_name: sanitizeSegment(senderName),\\n    subject: $json.subject ?? $json.headers?.subject ?? '',\\n    received_at: receivedAt,\\n    received_date: receivedAt.slice(0, 10),\\n    source_label: $json.source_label,\\n    attachment_count: attachments.length,\\n    attachment_names: attachments.map((file, index) => file.fileName || ('attachment_' + index)).join(' | '),\\n    drive_folder_id: '',\\n    drive_folder_path: '',\\n    processing_status: 'pending',\\n    processed_at: '',\\n    uploaded_attachment_count: 0\\n  },\\n  binary: $binary\\n};"
+      },
+      "id": "6f6d25fa-c3c1-4685-9ad3-99f96150c879",
+      "name": "Normalize Gmail Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread label:AUTO-EXPORT-FINANCE -label:AUTO-EXPORT-CLIENTS",
+          "readStatus": "unread"
+        },
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "id": "c1c8e007-5ae7-49c3-bc14-5ce5483b9443",
+      "name": "Poll AUTO-EXPORT-FINANCE",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1008,
+        -368
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "J33WB7c8w6dfUUg5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "finance-route",
+              "name": "source_label",
+              "value": "AUTO-EXPORT-FINANCE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": false
+        }
+      },
+      "id": "2634abba-8391-4f5e-9b36-8998d237039e",
+      "name": "Set Finance Route",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread label:AUTO-EXPORT-DOCUMENTS -label:AUTO-EXPORT-CLIENTS -label:AUTO-EXPORT-FINANCE",
+          "readStatus": "unread"
+        },
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "id": "2e50c043-5154-4bf6-a8ca-cff52ab96350",
+      "name": "Poll AUTO-EXPORT-DOCUMENTS",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1008,
+        -176
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "J33WB7c8w6dfUUg5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "documents-route",
+              "name": "source_label",
+              "value": "AUTO-EXPORT-DOCUMENTS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": false
+        }
+      },
+      "id": "2a3a42d6-a5c7-422c-9657-47c314545b42",
+      "name": "Set Documents Route",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2eOWh5a0j0Q7X8p4",
+          "cachedResultName": "gmail_multi_label_export_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "gmail_message_id",
+              "keyValue": "={{ $json.gmail_message_id }}"
+            }
+          ]
+        }
+      },
+      "id": "03d82b73-b981-499f-9d7d-29c683a9629e",
+      "name": "Skip Previously Exported Messages",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1GFVILGOBtJ30W-YTuhmi47hRIy1ITKKJKz7ykgvSHmE",
+          "cachedResultName": "Gmail Multi-Label Export Log"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 1066926471,
+          "cachedResultName": "Email Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmail_message_id": "={{ $json.gmail_message_id }}",
+            "thread_id": "={{ $json.thread_id ?? \"\" }}",
+            "sender_name": "={{ $json.sender_name ?? \"\" }}",
+            "sender_email": "={{ $json.sender_email ?? \"\" }}",
+            "subject": "={{ $json.subject ?? \"\" }}",
+            "received_at": "={{ $json.received_at ?? \"\" }}",
+            "received_date": "={{ $json.received_date ?? \"\" }}",
+            "source_label": "={{ $json.source_label ?? \"\" }}",
+            "attachment_count": "={{ $json.attachment_count ?? 0 }}",
+            "attachment_names": "={{ $json.attachment_names ?? \"\" }}",
+            "drive_folder_id": "={{ $json.drive_folder_id ?? \"\" }}",
+            "drive_folder_path": "={{ $json.drive_folder_path ?? \"\" }}",
+            "processing_status": "={{ $json.processing_status ?? \"\" }}",
+            "processed_at": "={{ $json.processed_at ?? \"\" }}",
+            "uploaded_attachment_count": "={{ $json.uploaded_attachment_count ?? 0 }}"
+          },
+          "schema": [
+            {
+              "id": "gmail_message_id",
+              "displayName": "gmail_message_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_name",
+              "displayName": "sender_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_email",
+              "displayName": "sender_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_date",
+              "displayName": "received_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_label",
+              "displayName": "source_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_count",
+              "displayName": "attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_names",
+              "displayName": "attachment_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_id",
+              "displayName": "drive_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_path",
+              "displayName": "drive_folder_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "uploaded_attachment_count",
+              "displayName": "uploaded_attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "matchingColumns": [
+            "gmail_message_id"
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED",
+          "locationDefine": {
+            "values": {}
+          },
+          "useAppend": true
+        }
+      },
+      "id": "312bbaae-eb32-42a0-942c-9f5abba174ea",
+      "name": "Upsert Pending Email Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -112,
+        -368
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Q0n0g5R1Dq7t3m5S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const original = $('Normalize Gmail Message').item;\\nreturn { json: original.json, binary: original.binary };"
+      },
+      "id": "2b11a5d7-2cf0-4886-9026-bed5e04dfd00",
+      "name": "Restore Message After Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.attachment_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b99ecd5a-66be-416f-b9ae-8764fb4402f6",
+      "name": "Has Attachments?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: { ...$json, drive_folder_id: '', drive_folder_path: '', processing_status: 'complete', processed_at: $now.toISO(), uploaded_attachment_count: 0 } };"
+      },
+      "id": "95f59aa8-5bd6-470c-8bf0-d27c4bbe497d",
+      "name": "Complete No-Attachment Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4592,
+        -528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": true
+        }
+      },
+      "id": "776ffbce-09c5-41e7-a81a-04674f1333b0",
+      "name": "Final Record Ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4816,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "={{ \"name = '\" + $json.sender_folder_name + \"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false\" }}",
+        "limit": 1,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive",
+            "cachedResultName": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1xOUv8S6BCsqCHl8vP4Hl-JUrszorYITS",
+            "mode": "list",
+            "cachedResultName": "Master Test Folder",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1xOUv8S6BCsqCHl8vP4Hl-JUrszorYITS"
+          },
+          "whatToSearch": "folders"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "d19d2b65-9565-4d7c-ac48-5464db77bf66",
+      "name": "Find Sender Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        560,
+        -272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id ?? \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            },
+            {
+              "leftValue": "={{ $json.name ?? \"\" }}",
+              "rightValue": "={{ $(\"Normalize Gmail Message\").item.json.sender_folder_name }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0e62dbd8-33b6-440d-b808-b2ab3a6c821d",
+      "name": "Sender Folder Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "existing-sender-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-sender-id",
+              "name": "sender_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-sender-label",
+              "name": "source_label",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.source_label }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-sender-date",
+              "name": "received_date",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e3232262-9c81-47bf-a723-a53b1219f58d",
+      "name": "Use Existing Sender Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1232,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": true
+        }
+      },
+      "id": "62386d1d-716b-4d96-a2f3-8b47951babd0",
+      "name": "Sender Folder Ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1456,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $json.sender_folder_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "id": "34030959-5108-4ab9-abbd-8ba33ddee60f",
+      "name": "Create Sender Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1008,
+        -176
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "new-sender-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-sender-id",
+              "name": "sender_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-sender-label",
+              "name": "source_label",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.source_label }}",
+              "type": "string"
+            },
+            {
+              "id": "new-sender-date",
+              "name": "received_date",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51f81a99-4bb9-4320-b28a-906ebe4b63de",
+      "name": "Use New Sender Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1232,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "={{ \"name = '\" + $json.source_label + \"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false\" }}",
+        "limit": 1,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive",
+            "cachedResultName": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $json.sender_folder_id }}",
+            "cachedResultName": "Sender folder"
+          },
+          "whatToSearch": "folders"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "dc546ffb-51cf-4ea6-9c78-5866a087f0a5",
+      "name": "Find Label Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1680,
+        -272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id ?? \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            },
+            {
+              "leftValue": "={{ $json.name ?? \"\" }}",
+              "rightValue": "={{ $(\"Normalize Gmail Message\").item.json.source_label }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "36ac0a42-0457-48a9-a268-8c1a574dc039",
+      "name": "Label Folder Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1904,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "existing-label-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-label-sender",
+              "name": "sender_folder_id",
+              "value": "={{ $(\"Sender Folder Ready\").item.json.sender_folder_id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-label-id",
+              "name": "label_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-label-date",
+              "name": "received_date",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4c7559c4-9cfe-445f-b528-52e7b53fb4c9",
+      "name": "Use Existing Label Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2352,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": true
+        }
+      },
+      "id": "f4e5209c-fec5-4bec-b56c-73730c09208f",
+      "name": "Label Folder Ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2576,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $(\"Normalize Gmail Message\").item.json.source_label }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Sender Folder Ready\").item.json.sender_folder_id }}",
+          "cachedResultName": "Sender folder"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "id": "0e85d5dd-acaf-4905-a625-0e997983c199",
+      "name": "Create Label Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2128,
+        -176
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "new-label-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-label-sender",
+              "name": "sender_folder_id",
+              "value": "={{ $(\"Sender Folder Ready\").item.json.sender_folder_id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-label-id",
+              "name": "label_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-label-date",
+              "name": "received_date",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e818bbaa-4a46-4764-b3b6-7cd7b8925605",
+      "name": "Use New Label Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2352,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "={{ \"name = '\" + $json.received_date + \"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false\" }}",
+        "limit": 1,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive",
+            "cachedResultName": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $json.label_folder_id }}",
+            "cachedResultName": "Label folder"
+          },
+          "whatToSearch": "folders"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "e35bfc01-ee87-414f-87e0-112d6ea6c31d",
+      "name": "Find Date Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2800,
+        -272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id ?? \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            },
+            {
+              "leftValue": "={{ $json.name ?? \"\" }}",
+              "rightValue": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1ecd8a8-cc76-4c97-a50a-500944bb43ba",
+      "name": "Date Folder Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3024,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "existing-date-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "existing-date-id",
+              "name": "date_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b808f42-0916-46e8-b7fc-6065e2f79535",
+      "name": "Use Existing Date Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3472,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": true
+        }
+      },
+      "id": "59b362c4-4786-4de7-a076-ebe3ae5e0b25",
+      "name": "Date Folder Ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3696,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $(\"Normalize Gmail Message\").item.json.received_date }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Label Folder Ready\").item.json.label_folder_id }}",
+          "cachedResultName": "Label folder"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "id": "a6c2318b-0d16-4f3d-9bcc-1368ad3cf15b",
+      "name": "Create Date Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3248,
+        -176
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "new-date-message",
+              "name": "gmail_message_id",
+              "value": "={{ $(\"Normalize Gmail Message\").item.json.gmail_message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "new-date-id",
+              "name": "date_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5fe6b8a5-7e46-4d9d-9161-b90df4501048",
+      "name": "Use New Date Folder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3472,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const original = $('Normalize Gmail Message').item;\\nconst dateFolder = $('Date Folder Ready').item.json;\\nconst driveFolderPath = [original.json.sender_folder_name, original.json.source_label, original.json.received_date].join('/');\\nreturn {\\n  json: { ...original.json, date_folder_id: dateFolder.date_folder_id, drive_folder_id: dateFolder.date_folder_id, drive_folder_path: driveFolderPath },\\n  binary: original.binary\\n};"
+      },
+      "id": "bbecb0ed-536c-48e5-8449-e93c5d9f920b",
+      "name": "Reattach Attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3920,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "$binary",
+        "include": "allOtherFields",
+        "options": {
+          "includeBinary": true
+        }
+      },
+      "id": "365eab75-cba3-4ae9-a432-b7af42f3dc2e",
+      "name": "Split Attachments",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        4144,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "={{ Object.keys($binary)[0] }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.date_folder_id }}",
+          "cachedResultName": "Date folder"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "id": "d4f47fe2-782d-4cee-89b3-b29db18ca288",
+      "name": "Upload Original Attachment",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4368,
+        -272
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AMHt7DoN3QRKOBPh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Reattach Attachments').first();\\nreturn [{ json: { ...original.json, processing_status: 'complete', processed_at: $now.toISO(), uploaded_attachment_count: $input.all().length } }];"
+      },
+      "id": "d36f72cf-545c-42c5-b286-487e7df74b3f",
+      "name": "Complete Attachment Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4592,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1GFVILGOBtJ30W-YTuhmi47hRIy1ITKKJKz7ykgvSHmE",
+          "cachedResultName": "Gmail Multi-Label Export Log"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 1066926471,
+          "cachedResultName": "Email Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmail_message_id": "={{ $json.gmail_message_id }}",
+            "thread_id": "={{ $json.thread_id ?? \"\" }}",
+            "sender_name": "={{ $json.sender_name ?? \"\" }}",
+            "sender_email": "={{ $json.sender_email ?? \"\" }}",
+            "subject": "={{ $json.subject ?? \"\" }}",
+            "received_at": "={{ $json.received_at ?? \"\" }}",
+            "received_date": "={{ $json.received_date ?? \"\" }}",
+            "source_label": "={{ $json.source_label ?? \"\" }}",
+            "attachment_count": "={{ $json.attachment_count ?? 0 }}",
+            "attachment_names": "={{ $json.attachment_names ?? \"\" }}",
+            "drive_folder_id": "={{ $json.drive_folder_id ?? \"\" }}",
+            "drive_folder_path": "={{ $json.drive_folder_path ?? \"\" }}",
+            "processing_status": "={{ $json.processing_status ?? \"\" }}",
+            "processed_at": "={{ $json.processed_at ?? \"\" }}",
+            "uploaded_attachment_count": "={{ $json.uploaded_attachment_count ?? 0 }}"
+          },
+          "schema": [
+            {
+              "id": "gmail_message_id",
+              "displayName": "gmail_message_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_name",
+              "displayName": "sender_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_email",
+              "displayName": "sender_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_date",
+              "displayName": "received_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_label",
+              "displayName": "source_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_count",
+              "displayName": "attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_names",
+              "displayName": "attachment_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_id",
+              "displayName": "drive_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_path",
+              "displayName": "drive_folder_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "uploaded_attachment_count",
+              "displayName": "uploaded_attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "matchingColumns": [
+            "gmail_message_id"
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED",
+          "locationDefine": {
+            "values": {}
+          },
+          "useAppend": true
+        }
+      },
+      "id": "8b4f22f5-3514-4889-ae7d-e9a574f7107d",
+      "name": "Upsert Completed Email Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5040,
+        -368
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Q0n0g5R1Dq7t3m5S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const finalRecord = $('Final Record Ready').item;\\nreturn { json: finalRecord.json };"
+      },
+      "id": "21c6d9e9-5c49-4cda-8231-163acf1810d3",
+      "name": "Restore Final Record After Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5264,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2eOWh5a0j0Q7X8p4",
+          "cachedResultName": "gmail_multi_label_export_ledger"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "gmail_message_id",
+              "keyValue": "={{ $json.gmail_message_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmail_message_id": "={{ $json.gmail_message_id }}",
+            "thread_id": "={{ $json.thread_id ?? \"\" }}",
+            "sender_name": "={{ $json.sender_name ?? \"\" }}",
+            "sender_email": "={{ $json.sender_email ?? \"\" }}",
+            "source_label": "={{ $json.source_label ?? \"\" }}",
+            "received_at": "={{ $json.received_at ?? \"\" }}",
+            "received_date": "={{ $json.received_date ?? \"\" }}",
+            "attachment_count": "={{ $json.attachment_count ?? 0 }}",
+            "attachment_names": "={{ $json.attachment_names ?? \"\" }}",
+            "drive_folder_id": "={{ $json.drive_folder_id ?? \"\" }}",
+            "drive_folder_path": "={{ $json.drive_folder_path ?? \"\" }}",
+            "processing_status": "={{ $json.processing_status ?? \"\" }}",
+            "processed_at": "={{ $json.processed_at ?? \"\" }}",
+            "uploaded_attachment_count": "={{ $json.uploaded_attachment_count ?? 0 }}"
+          },
+          "schema": [
+            {
+              "id": "gmail_message_id",
+              "displayName": "gmail_message_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_name",
+              "displayName": "sender_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sender_email",
+              "displayName": "sender_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_label",
+              "displayName": "source_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "received_date",
+              "displayName": "received_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_count",
+              "displayName": "attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "attachment_names",
+              "displayName": "attachment_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_id",
+              "displayName": "drive_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drive_folder_path",
+              "displayName": "drive_folder_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "uploaded_attachment_count",
+              "displayName": "uploaded_attachment_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "matchingColumns": [
+            "gmail_message_id"
+          ]
+        },
+        "options": {}
+      },
+      "id": "5e1bd4a0-d64a-456e-8424-e3c732c05d05",
+      "name": "Record Completed Export",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5488,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const finalRecord = $('Final Record Ready').item;\\nreturn { json: finalRecord.json };"
+      },
+      "id": "7cdad832-e6ba-42c6-888a-0e573f0f7014",
+      "name": "Restore Final Record Before Mark Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5712,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $json.gmail_message_id }}"
+      },
+      "id": "926077b4-9560-444b-8f9c-0fbaaab89603",
+      "name": "Mark Successfully Exported Email Read",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5936,
+        -368
+      ],
+      "webhookId": "6f55c252-840e-4b9f-ab5f-206b60b1c37b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "J33WB7c8w6dfUUg5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Gmail Intake\nThree label-specific polls run every five minutes. The exclusions make a message with multiple labels follow one clear route.",
+        "height": 190,
+        "width": 1660,
+        "color": 4
+      },
+      "id": "3147df78-a50d-4af3-af7b-2d5e3e5bc777",
+      "name": "Section — Gmail Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1552,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Normalize, deduplicate, and log\nThe Code node extracts sender details and attachment metadata. The Data Table stops duplicate exports; the Sheet gives a readable audit log.",
+        "height": 175,
+        "width": 1200,
+        "color": 5
+      },
+      "id": "0565df3c-d9d7-4e32-a9a9-0fdfebcd28f3",
+      "name": "Section — Normalize and Log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -784
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Attachment decision and Drive hierarchy\nWith attachments: Master Folder / Sender Folder / Label Folder / YYYY-MM-DD / original filename. Each search checks first; each create runs only when the folder is missing.",
+        "height": 130,
+        "width": 1480,
+        "color": 6
+      },
+      "id": "9c950bcb-0974-4467-814e-f911c8af0312",
+      "name": "Section — Folder Hierarchy",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        -704
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Complete safely\nAfter every attachment is uploaded or immediately when there are none, the workflow updates the Sheet and ledger, then marks the email read.",
+        "height": 165,
+        "width": 1200,
+        "color": 4
+      },
+      "id": "1c001633-87d0-4aeb-8b28-9440415c8e3e",
+      "name": "Section — Completion",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5088,
+        -720
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Poll AUTO-EXPORT-CLIENTS": {
+      "main": [
+        [
+          {
+            "node": "Set Client Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Client Route": {
+      "main": [
+        [
+          {
+            "node": "Normalize Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Gmail Message": {
+      "main": [
+        [
+          {
+            "node": "Skip Previously Exported Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll AUTO-EXPORT-FINANCE": {
+      "main": [
+        [
+          {
+            "node": "Set Finance Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Finance Route": {
+      "main": [
+        [
+          {
+            "node": "Normalize Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll AUTO-EXPORT-DOCUMENTS": {
+      "main": [
+        [
+          {
+            "node": "Set Documents Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Documents Route": {
+      "main": [
+        [
+          {
+            "node": "Normalize Gmail Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Previously Exported Messages": {
+      "main": [
+        [
+          {
+            "node": "Upsert Pending Email Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Pending Email Log": {
+      "main": [
+        [
+          {
+            "node": "Restore Message After Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Message After Log": {
+      "main": [
+        [
+          {
+            "node": "Has Attachments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Attachments?": {
+      "main": [
+        [
+          {
+            "node": "Find Sender Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Complete No-Attachment Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete No-Attachment Message": {
+      "main": [
+        [
+          {
+            "node": "Final Record Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Record Ready": {
+      "main": [
+        [
+          {
+            "node": "Upsert Completed Email Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Sender Folder": {
+      "main": [
+        [
+          {
+            "node": "Sender Folder Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sender Folder Exists?": {
+      "main": [
+        [
+          {
+            "node": "Use Existing Sender Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Sender Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Existing Sender Folder": {
+      "main": [
+        [
+          {
+            "node": "Sender Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sender Folder Ready": {
+      "main": [
+        [
+          {
+            "node": "Find Label Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Sender Folder": {
+      "main": [
+        [
+          {
+            "node": "Use New Sender Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use New Sender Folder": {
+      "main": [
+        [
+          {
+            "node": "Sender Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Label Folder": {
+      "main": [
+        [
+          {
+            "node": "Label Folder Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Folder Exists?": {
+      "main": [
+        [
+          {
+            "node": "Use Existing Label Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Label Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Existing Label Folder": {
+      "main": [
+        [
+          {
+            "node": "Label Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Folder Ready": {
+      "main": [
+        [
+          {
+            "node": "Find Date Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Label Folder": {
+      "main": [
+        [
+          {
+            "node": "Use New Label Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use New Label Folder": {
+      "main": [
+        [
+          {
+            "node": "Label Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Date Folder": {
+      "main": [
+        [
+          {
+            "node": "Date Folder Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date Folder Exists?": {
+      "main": [
+        [
+          {
+            "node": "Use Existing Date Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Date Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Existing Date Folder": {
+      "main": [
+        [
+          {
+            "node": "Date Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date Folder Ready": {
+      "main": [
+        [
+          {
+            "node": "Reattach Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Date Folder": {
+      "main": [
+        [
+          {
+            "node": "Use New Date Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use New Date Folder": {
+      "main": [
+        [
+          {
+            "node": "Date Folder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reattach Attachments": {
+      "main": [
+        [
+          {
+            "node": "Split Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Attachments": {
+      "main": [
+        [
+          {
+            "node": "Upload Original Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Original Attachment": {
+      "main": [
+        [
+          {
+            "node": "Complete Attachment Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete Attachment Message": {
+      "main": [
+        [
+          {
+            "node": "Final Record Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Completed Email Log": {
+      "main": [
+        [
+          {
+            "node": "Restore Final Record After Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Final Record After Sheet": {
+      "main": [
+        [
+          {
+            "node": "Record Completed Export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Completed Export": {
+      "main": [
+        [
+          {
+            "node": "Restore Final Record Before Mark Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Final Record Before Mark Read": {
+      "main": [
+        [
+          {
+            "node": "Mark Successfully Exported Email Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "c9d2246c-8f33-4f0d-affa-081e4d693c54",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5bc6917599e8607fea1d08aa24950cf4b31548025bf664b214ffe21aa60a0d1b"
+  },
+  "nodeGroups": [],
+  "id": "8z1l9IrDTYE9mfoS",
+  "tags": []
+}
