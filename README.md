@@ -15,6 +15,10 @@ Both exports are currently inactive. Nothing runs just because the files are sto
 |---|---|---|---|
 | [`Telegram Receipt Photo Processing.json`](./Telegram%20Receipt%20Photo%20Processing.json) | Reads a receipt photo sent to a Telegram bot, asks Gemini to read the receipt, saves the original photo, and logs the extracted details. | A Telegram message arrives. Non-photo messages are ignored. | A Drive archive plus one row in a receipt log Sheet. |
 | [`Gmail Multi-Label Export to Sheets & Drive.json`](./Gmail%20Multi-Label%20Export%20to%20Sheets%20%26%20Drive.json) | Watches three Gmail labels, saves email attachments into folders, and records the export status. | An unread email appears under one of the configured Gmail labels. | A Drive attachment archive plus pending/completed audit rows in a Sheet. |
+| [`telegram_receipt_processing_ledger.csv`](./telegram_receipt_processing_ledger.csv) | Header-only template for the Telegram deduplication ledger. | Imported into an n8n Data Table or spreadsheet. | Column names for receipt message tracking. |
+| [`gmail_multi_label_export_ledger.csv`](./gmail_multi_label_export_ledger.csv) | Header-only template for the Gmail deduplication ledger. | Imported into an n8n Data Table or spreadsheet. | Column names for email export tracking. |
+
+The two CSV files contain column headers only; no personal, email, receipt, or transaction data is included. They are convenient starting points when creating the matching n8n Data Tables described below.
 
 ## What you need before importing
 
